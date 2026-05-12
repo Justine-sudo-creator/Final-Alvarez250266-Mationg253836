@@ -33,11 +33,11 @@ public class Gem extends DrawingObject {
         g2d.setColor(color);
         g2d.fill(diamond);
 
-        g2d.setColor(color.brighter());
+        g2d.setColor(color);
         g2d.draw(new Line2D.Double(x + size / 2.0, y, x + size / 2.0, y + size));
         g2d.draw(new Line2D.Double(x, y + size / 2.0, x + size, y + size / 2.0));
 
-        g2d.setColor(new Color(255, 255, 255, 180));
+        g2d.setColor(color);
         g2d.fillRect((int)(x + size * 0.4), (int)(y + size * 0.2), (int)(size * 0.1), (int)(size * 0.1));
 
         g2d.setColor(Color.BLACK);

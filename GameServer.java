@@ -132,7 +132,6 @@ public class GameServer {
         public int getPlayerNumber() {
             return playerNumber;
         }
-
         /**
          * Sends a message to this client.
          * 

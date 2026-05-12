@@ -1,4 +1,5 @@
 import java.awt.*;
+import java.awt.geom.*;
 import java.io.*;
 import java.net.*;
 
@@ -43,14 +44,14 @@ public class Player extends GameObject {
         super(0, 0, 32, 32, Color.BLACK);
         this.playerID = playerID;
         this.name = name;
-        this.speed = 5;
+        this.speed = 3;
         this.collectedSquares = 0;
         this.shotsRemaining = 3;
 
         // Set spawn position and color based on ID
         switch (playerID) {
             case 1:
-                this.spawnX = 40; this.spawnY = 40;
+                this.spawnX = 40; this.spawnY = 85;
                 this.color = Color.YELLOW;
                 break;
             case 2:
@@ -102,10 +103,26 @@ public class Player extends GameObject {
 
     @Override
     public void draw(Graphics g) {
-        g.setColor(color);
-        g.fillRect(x, y, width, height);
-        g.setColor(Color.BLACK);
-        g.drawString(name, x, y - 5);
+        Graphics2D g2d = (Graphics2D) g;
+        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2d.setColor(color);
+
+        Path2D.Double path = new Path2D.Double();
+        path.moveTo(x, y);
+        path.lineTo(x + width, y);
+        path.lineTo(x + width, y + height / 2.0);
+        path.lineTo(x + width / 2.0, y + height / 2.0);
+        path.lineTo(x + width / 2.0, y + height);
+        path.lineTo(x, y + height);
+        path.closePath();
+
+        g2d.fill(path);
+        
+        g2d.setColor(Color.BLACK);
+        g2d.setStroke(new BasicStroke(1));
+        g2d.draw(path);
+
+        g2d.drawString(name, x, y - 5);
     }
 
     public void resetToSpawn() {

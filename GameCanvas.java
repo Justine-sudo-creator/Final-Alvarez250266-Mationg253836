@@ -11,7 +11,7 @@ import java.util.Random;
  * 
  * @author Justine T. Mationg (253836)
  * @author Adrian Adam Alvarez (250266)
- * @version 2026-04-06
+ * @version 2026-05-12
  * 
  *          I have not discussed the Java language code in my program
  *          with anyone other than my instructor or the teaching assistants
@@ -38,13 +38,14 @@ public class GameCanvas extends JComponent implements ActionListener {
      * [Reference: 1] synchronizedList to prevent ConcurrentModificationException
      */
     private java.util.List<Collectible> collectibles;
+    private java.util.List<Tree> scatteredTrees;
     private ArrayList<Rectangle> walls;
     private Random random;
     private boolean practiceRound;
     private int lastX, lastY;
     private int roundNumber;
     private long roundStartTime;
-    private static final long ROUND_DURATION = 30000; // 30 seconds
+    private static final long ROUND_DURATION = 30000; // 30 seconds [Reference: 5]
     private boolean gameOver;
     private String winnerName;
 
@@ -60,6 +61,7 @@ public class GameCanvas extends JComponent implements ActionListener {
         this.remotePlayers = new java.util.concurrent.ConcurrentHashMap<>();
         this.gameClient = gameClient;
         this.collectibles = java.util.Collections.synchronizedList(new ArrayList<Collectible>());
+        this.scatteredTrees = java.util.Collections.synchronizedList(new ArrayList<Tree>());
         this.walls = new ArrayList<Rectangle>();
         this.random = new Random();
         this.practiceRound = true;
@@ -76,6 +78,7 @@ public class GameCanvas extends JComponent implements ActionListener {
 
         if (gameClient != null && gameClient.getPlayerNumber() == 1) {
             spawnRoundCollectibles();
+            spawnTrees();
         }
 
         if (gameClient != null) {
@@ -96,7 +99,7 @@ public class GameCanvas extends JComponent implements ActionListener {
     public final void spawnRoundCollectibles() {
         synchronized (collectibles) {
             collectibles.clear();
-            // Spawn for all currently known players (including self)
+
             spawnCollectiblesForPlayer(localPlayer.getPlayerId());
             for (Integer id : remotePlayers.keySet()) {
                 spawnCollectiblesForPlayer(id);
@@ -113,8 +116,8 @@ public class GameCanvas extends JComponent implements ActionListener {
         synchronized (collectibles) {
             int idCounter = collectibles.size() > 0 ? collectibles.get(collectibles.size() - 1).getCollectibleId() + 1
                     : 0;
-            int numItems = 15; // More items!
-            int size = 12; // Smaller items!
+            int numItems = 20;
+            int size = 10;
 
             for (int i = 0; i < numItems; i++) {
                 int x, y;
@@ -126,7 +129,7 @@ public class GameCanvas extends JComponent implements ActionListener {
                     bounds = new Rectangle(x, y, size, size);
                     overlaps = false;
                     for (Rectangle wall : walls) {
-                        if (bounds.intersects(wall)) {
+                        if (bounds.intersects(wall)) { // [Reference: 6] Collision Detection
                             overlaps = true;
                             break;
                         }
@@ -155,6 +158,36 @@ public class GameCanvas extends JComponent implements ActionListener {
             }
         }
     }
+    
+    public void spawnTrees() {
+        synchronized (scatteredTrees) {
+            scatteredTrees.clear();
+            int numTrees = 10;
+            int size = 40;
+
+            for (int i = 0; i < numTrees; i++) {
+                int x, y;
+                Rectangle bounds;
+                boolean overlaps;
+                do {
+                    x = random.nextInt(CANVAS_WIDTH - 80) + 40;
+                    y = random.nextInt(CANVAS_HEIGHT - 80) + 40;
+                    bounds = new Rectangle(x, y, size, size);
+                    overlaps = false;
+                    for (Rectangle wall : walls) {
+                        if (bounds.intersects(wall)) {
+                            overlaps = true;
+                            break;
+                        }
+                    }
+
+                    if (bounds.intersects(localPlayer.getBounds())) overlaps = true;
+                } while (overlaps);
+
+                scatteredTrees.add(new Tree(x, y, size));
+            }
+        }
+    }
 
     /**
      * Loads a sample maze layout for later rounds.
@@ -175,6 +208,13 @@ public class GameCanvas extends JComponent implements ActionListener {
         this.practiceRound = (round == 0);
 
         walls.clear();
+        
+        // Map Borders
+        walls.add(new Rectangle(-20, 0, 20, CANVAS_HEIGHT)); // Left
+        walls.add(new Rectangle(CANVAS_WIDTH, 0, 20, CANVAS_HEIGHT)); // Right
+        walls.add(new Rectangle(0, -20, CANVAS_WIDTH, 20)); // Top
+        walls.add(new Rectangle(0, CANVAS_HEIGHT, CANVAS_WIDTH, 20)); // Bottom
+
         if (round == 1) {
             // Layout 1: Vertical Bars
             walls.add(new Rectangle(250, 0, 30, 500));
@@ -214,6 +254,7 @@ public class GameCanvas extends JComponent implements ActionListener {
 
         if (gameClient != null && gameClient.getPlayerNumber() == 1) {
             spawnRoundCollectibles();
+            spawnTrees();
             sendSpawnData();
             gameClient.sendRound(round);
         }
@@ -327,6 +368,17 @@ public class GameCanvas extends JComponent implements ActionListener {
                     sb.append("|");
             }
         }
+        sb.append(";");
+        synchronized (scatteredTrees) {
+            for (int i = 0; i < scatteredTrees.size(); i++) {
+                Tree t = scatteredTrees.get(i);
+                // Explicitly cast to int to avoid decimal points in network string
+                sb.append((int)t.getX()).append(",")
+                        .append((int)t.getBounds().getY());
+                if (i < scatteredTrees.size() - 1)
+                    sb.append("|");
+            }
+        }
         gameClient.sendSpawn(sb.toString());
     }
 
@@ -336,14 +388,14 @@ public class GameCanvas extends JComponent implements ActionListener {
      * @param data string representation of collectibles
      */
     public void handleSpawn(String data) {
-        /**
-         * [Reference: 1] Synchronized block ensures no modification during network
-         * update
-         */
+        String[] sections = data.split(";");
+        if (sections.length < 1) return;
+
         synchronized (collectibles) {
             collectibles.clear();
-            String[] items = data.split("\\|");
+            String[] items = sections[0].split("\\|");
             for (String item : items) {
+                if (item.isEmpty()) continue;
                 String[] p = item.split(",");
                 if (p.length != 4)
                     continue;
@@ -372,6 +424,21 @@ public class GameCanvas extends JComponent implements ActionListener {
                 }
 
                 collectibles.add(new Collectible(x, y, 20, c, ownerId, collId));
+            }
+        }
+
+        if (sections.length > 1) {
+            synchronized (scatteredTrees) {
+                scatteredTrees.clear();
+                String[] treeItems = sections[1].split("\\|");
+                for (String treeItem : treeItems) {
+                    if (treeItem.isEmpty()) continue;
+                    String[] p = treeItem.split(",");
+                    if (p.length != 2) continue;
+                    int tx = Integer.parseInt(p[0]);
+                    int ty = Integer.parseInt(p[1]);
+                    scatteredTrees.add(new Tree(tx, ty, 40));
+                }
             }
         }
         repaint();
@@ -414,15 +481,18 @@ public class GameCanvas extends JComponent implements ActionListener {
 
         localPlayer.update(CANVAS_WIDTH, CANVAS_HEIGHT);
 
+        checkWallCollision(localPlayer);
+        checkTreeCollision(localPlayer);
+
         if (!practiceRound) {
-            checkWallCollision(localPlayer);
+            // Future round-specific logic
         }
 
         checkCollectibleCollection(localPlayer);
 
         // Timer-based round transition (Authoritative: Player 1)
         if (gameClient != null && gameClient.getPlayerNumber() == 1) {
-            long elapsed = System.currentTimeMillis() - roundStartTime;
+            long elapsed = System.currentTimeMillis() - roundStartTime; // [Reference: 5]
             if (elapsed >= ROUND_DURATION) {
                 startRound(roundNumber + 1);
             }
@@ -451,6 +521,17 @@ public class GameCanvas extends JComponent implements ActionListener {
             if (player.getBounds().intersects(wall)) {
                 player.resetToSpawn();
                 break;
+            }
+        }
+    }
+
+    private void checkTreeCollision(Player player) {
+        synchronized (scatteredTrees) {
+            for (Tree tree : scatteredTrees) {
+                if (player.getBounds().intersects(tree.getBounds())) {
+                    player.resetToSpawn();
+                    break;
+                }
             }
         }
     }
@@ -509,11 +590,11 @@ public class GameCanvas extends JComponent implements ActionListener {
 
         g.drawString("Round: " + roundNumber + (practiceRound ? " (Practice)" : ""), 20, 20);
         g.drawString("Time Remaining: " + remaining + "s", 20, 40);
-        g.drawString(localPlayer.getName() + " Squares: " + localPlayer.getCollectedSquares(), 20, 60);
+        g.drawString(localPlayer.getName() + " Square-Gems: " + localPlayer.getCollectedSquares(), 20, 60);
 
         int yOffset = 80;
         for (Player p : remotePlayers.values()) {
-            g.drawString(p.getName() + " Squares: " + p.getCollectedSquares(), 20, yOffset);
+            g.drawString(p.getName() + " Square-Gems: " + p.getCollectedSquares(), 20, yOffset);
             yOffset += 20;
         }
 
@@ -533,6 +614,19 @@ public class GameCanvas extends JComponent implements ActionListener {
         localPlayer.draw(g);
         for (Player p : remotePlayers.values()) {
             p.draw(g);
+        }
+
+        // Draw Scattered Trees
+        Graphics2D g2d = (Graphics2D) g.create();
+        try {
+            g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            synchronized (scatteredTrees) {
+                for (Tree tree : scatteredTrees) {
+                    tree.draw(g2d);
+                }
+            }
+        } finally {
+            g2d.dispose();
         }
     }
 
@@ -588,13 +682,13 @@ public class GameCanvas extends JComponent implements ActionListener {
             } else if (key == KeyEvent.VK_D) {
                 localPlayer.setMovingRight(false);
             } else if (key == KeyEvent.VK_UP) {
-                localPlayer.setMovingUp(true);
+                localPlayer.setMovingUp(false);
             } else if (key == KeyEvent.VK_DOWN) {
-                localPlayer.setMovingDown(true);
+                localPlayer.setMovingDown(false);
             } else if (key == KeyEvent.VK_LEFT) {
-                localPlayer.setMovingLeft(true);
+                localPlayer.setMovingLeft(false);
             } else if (key == KeyEvent.VK_RIGHT) {
-                localPlayer.setMovingRight(true);
+                localPlayer.setMovingRight(false);
             }
         }
     }

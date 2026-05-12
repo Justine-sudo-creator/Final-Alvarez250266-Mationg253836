@@ -1,5 +1,4 @@
 import javax.swing.*;
-import java.awt.*;
 
 /**
 This class sets up the main window used by a player during the game.

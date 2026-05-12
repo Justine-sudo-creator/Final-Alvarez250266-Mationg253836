@@ -180,7 +180,7 @@ public class GameClient {
      * [Reference: 4] Custom string-based protocol for routing multiplayer game data
      */
     private void handleMessage(String message) {
-        String[] parts = message.split(" ");
+        String[] parts = message.split(" "); // [Reference: 4] String splitting for protocol
         if (parts.length < 2)
             return;
 
