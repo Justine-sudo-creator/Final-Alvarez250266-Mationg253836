@@ -136,7 +136,7 @@ public class GameCanvas extends JComponent implements ActionListener {
                 Color c = Color.BLACK;
                 switch (playerID) {
                     case 1:
-                        c = Color.RED;
+                        c = Color.YELLOW;
                         break;
                     case 2:
                         c = Color.BLUE;
@@ -355,7 +355,7 @@ public class GameCanvas extends JComponent implements ActionListener {
                 Color c;
                 switch (ownerId) {
                     case 1:
-                        c = Color.RED;
+                        c = Color.YELLOW;
                         break;
                     case 2:
                         c = Color.BLUE;
@@ -499,7 +499,7 @@ public class GameCanvas extends JComponent implements ActionListener {
             return;
         }
 
-        g.setColor(Color.WHITE);
+        g.setColor(Color.LIGHT_GRAY);
         g.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
         g.setColor(Color.BLACK);
@@ -517,9 +517,11 @@ public class GameCanvas extends JComponent implements ActionListener {
             yOffset += 20;
         }
 
-        g.setColor(Color.DARK_GRAY);
         for (Rectangle wall : walls) {
+            g.setColor(Color.decode("#993341"));
             g.fillRect(wall.x, wall.y, wall.width, wall.height);
+            g.setColor(Color.BLACK);
+            g.drawRect(wall.x, wall.y, wall.width, wall.height);
         }
 
         synchronized (collectibles) {
@@ -557,6 +559,14 @@ public class GameCanvas extends JComponent implements ActionListener {
                 localPlayer.setMovingLeft(true);
             } else if (key == KeyEvent.VK_D) {
                 localPlayer.setMovingRight(true);
+            } else if (key == KeyEvent.VK_UP) {
+                localPlayer.setMovingUp(true);
+            } else if (key == KeyEvent.VK_DOWN) {
+                localPlayer.setMovingDown(true);
+            } else if (key == KeyEvent.VK_LEFT) {
+                localPlayer.setMovingLeft(true);
+            } else if (key == KeyEvent.VK_RIGHT) {
+                localPlayer.setMovingRight(true);
             }
         }
 
@@ -577,6 +587,14 @@ public class GameCanvas extends JComponent implements ActionListener {
                 localPlayer.setMovingLeft(false);
             } else if (key == KeyEvent.VK_D) {
                 localPlayer.setMovingRight(false);
+            } else if (key == KeyEvent.VK_UP) {
+                localPlayer.setMovingUp(true);
+            } else if (key == KeyEvent.VK_DOWN) {
+                localPlayer.setMovingDown(true);
+            } else if (key == KeyEvent.VK_LEFT) {
+                localPlayer.setMovingLeft(true);
+            } else if (key == KeyEvent.VK_RIGHT) {
+                localPlayer.setMovingRight(true);
             }
         }
     }

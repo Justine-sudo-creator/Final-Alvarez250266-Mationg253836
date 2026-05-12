@@ -9,7 +9,7 @@ It manages the player's appearance, movement, score, and limited shooting action
 
 @author Justine T. Mationg (253836)
 @author Adrian Adam Alvarez (250266)
-@version DATE
+@version 2026-05-12
 
 I have not discussed the Java language code in my program
 with anyone other than my instructor or the teaching assistants
@@ -51,7 +51,7 @@ public class Player extends GameObject {
         switch (playerID) {
             case 1:
                 this.spawnX = 40; this.spawnY = 40;
-                this.color = Color.RED;
+                this.color = Color.YELLOW;
                 break;
             case 2:
                 this.spawnX = 920; this.spawnY = 680;

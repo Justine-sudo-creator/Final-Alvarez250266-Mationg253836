@@ -7,7 +7,7 @@ the matching player.
 
 @author Justine T. Mationg (253836)
 @author Adrian Adam Alvarez (250266)
-@version DATE
+@version 2026-05-12
 	
 I have not discussed the Java language code in my program
 with anyone other than my instructor or the teaching assistants
@@ -25,11 +25,14 @@ of my program.
 public class Collectible extends GameObject {
     private int ownerId;
     private int collectibleId;
+    private Gem interior;
 
     public Collectible(int x, int y, int size, Color color, int ownerId, int collectibleId) {
         super(x, y, size, size, color);
         this.ownerId = ownerId;
         this.collectibleId = collectibleId;
+
+        interior = new Gem(x, y, size, color);
     }
 
     public int getCollectibleId() {
@@ -38,8 +41,15 @@ public class Collectible extends GameObject {
 
     @Override
     public void draw(Graphics g) {
-        g.setColor(color);
-        g.fillRect(x, y, width, height);
+        // Create a copy of the graphics context to prevent state contamination
+        Graphics2D g2d = (Graphics2D) g.create();
+        try {
+            g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            interior.draw(g2d);
+        } finally {
+            // Always dispose of created graphics to free resources
+            g2d.dispose();
+        }
     }
 
     public int getOwnerId() {
