@@ -1,0 +1,7 @@
+*.class
+*.md
+*.pdf
+.project
+.settings/
+.classpath
+bin/
