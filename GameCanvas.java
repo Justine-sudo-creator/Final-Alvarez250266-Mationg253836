@@ -45,7 +45,7 @@ public class GameCanvas extends JComponent implements ActionListener {
     private int lastX, lastY;
     private int roundNumber;
     private long roundStartTime;
-    private static final long ROUND_DURATION = 30000; // 30 seconds [Reference: 5]
+    private static final long ROUND_DURATION = 25000; // 25 seconds [Reference: 5]
     private boolean gameOver;
     private String winnerName;
 

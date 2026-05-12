@@ -4,7 +4,7 @@
  * provides logic for rendering, state adjustment, and coordinate retrieval.
  * * @author Justine T. Mationg (253836)
  * @author Adrian Adam Alvarez (250266)
- * @version February 26, 2026
+ * @version 2026-05-12
  * * I have not discussed the Java language code in my program
  * with anyone other than my instructor or the teaching assistants
  * assigned to this course.
